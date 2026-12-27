@@ -113,13 +113,13 @@ mkShell {
           - id: rustfmt
             name: rustfmt
             language: system
-            entry: cargo fmt -- --check --config tab_spaces=2
+            entry: cargo fmt --all -- --check --config tab_spaces=2
             files: \.rs$
             pass_filenames: false
           - id: clippy
             name: clippy
             language: system
-            entry: cargo clippy -- -D warnings
+            entry: cargo clippy --workspace --all-targets -- -D warnings
             files: \.rs$
             pass_filenames: false
     EOF

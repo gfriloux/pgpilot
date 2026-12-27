@@ -26,15 +26,15 @@ fmt-check:
 
 # Static lint (clippy). No warning tolerated.
 lint:
-    cargo clippy -- -D warnings
+    cargo clippy --workspace --all-targets -- -D warnings
 
 # Fast Rust unit tests.
 test:
-    cargo test --package pgpilot
+    cargo test --workspace
 
 # + slow GPG integration tests (real gpg, ~30 s).
 test-all:
-    cargo test --package pgpilot -- --ignored
+    cargo test --workspace -- --ignored
 
 # Playwright E2E (VITE_MOCK=true, no Tauri binary needed).
 e2e:
