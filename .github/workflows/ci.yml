@@ -93,6 +93,11 @@ jobs:
       # Node comes from the dev shell (flake), like cargo in the job above.
       # Playwright E2E is not run here.
 
+      # cargo-tauri build refuses mismatched npm/Rust Tauri versions, and no
+      # job runs a Tauri build: compare the two lock files here instead.
+      - name: Tauri npm/Rust versions match
+        run: nix develop --command node scripts/check-tauri-versions.mjs
+
       - name: npm ci
         run: nix develop --command npm ci
 

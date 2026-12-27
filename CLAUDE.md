@@ -82,6 +82,7 @@ just test       # fast Rust unit tests
 just test-all   # + slow GPG integration tests (--ignored, ~30 s)
 just e2e         # Playwright E2E (VITE_MOCK=true, no binary needed)
 just audit      # cargo audit (CVE scan, non-blocking in CI)
+just check-tauri-versions  # Tauri npm/Rust versions on the same major/minor
 ```
 
 ### Tauri app (app/)
@@ -106,7 +107,7 @@ Indentation is **2 spaces** (configured via `tab_spaces=2` in rustfmt).
 
 - **CI** (`.github/workflows/ci.yml`) — push/PR to `main`:
   `cargo fmt` → `cargo clippy -D warnings` → `cargo build` → `cargo test --package pgpilot --lib` → `cargo test --package pgpilot -- --ignored` → `cargo audit` (non-blocking, known CVEs ignored via `--ignore`)
-  A separate `frontend` job runs `npm ci` → `npm run lint` → `npm run build` in `app/` (Node from the dev shell; no Playwright E2E).
+  A separate `frontend` job runs `scripts/check-tauri-versions.mjs` (Tauri npm packages and Rust crates on the same major/minor, read from the two lock files; also `just check-tauri-versions`) → `npm ci` → `npm run lint` → `npm run build` in `app/` (Node from the dev shell; no Playwright E2E, no Tauri build).
 
 - **Docs** (`.github/workflows/docs.yml`) — push to `main` touching `docs/**`:
   `npm install && npm run build` → deploy to GitHub Pages via `actions/deploy-pages`

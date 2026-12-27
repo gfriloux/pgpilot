@@ -40,6 +40,10 @@ test-all:
 e2e:
     cd app && npm run test:e2e
 
+# Tauri npm packages and Rust crates on the same major/minor (cargo-tauri build refuses otherwise).
+check-tauri-versions:
+    node app/scripts/check-tauri-versions.mjs
+
 # CVE scan (non-blocking in CI: known CVEs ignored).
 audit:
     cargo audit
