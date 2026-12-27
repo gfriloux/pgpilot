@@ -6,7 +6,6 @@
  * that only check UI state driven by mock invoke() responses.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function listen<T>(
   _event: string,
   _handler: (event: { payload: T }) => void,
