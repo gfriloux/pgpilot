@@ -44,6 +44,26 @@ e2e:
 check-tauri-versions:
     node app/scripts/check-tauri-versions.mjs
 
+# npmDeps hash of packages/pgpilot/default.nix matches app/package-lock.json (nix build fails otherwise).
+check-npm-deps-hash:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    # Fixed-output derivation: when its output is already in the store or in a
+    # binary cache, Nix reuses it without fetching, so a stale hash passes a
+    # plain build. The first build makes the output available, --rebuild then
+    # fetches again from app/package-lock.json and compares.
+    if nix build .#default.npmDeps --no-link && nix build .#default.npmDeps --no-link --rebuild; then
+      echo "npmDeps hash matches app/package-lock.json"
+      exit 0
+    fi
+    msg="npmDeps hash in packages/pgpilot/default.nix does not match app/package-lock.json: nix build is broken. Fix: run 'just update-nix-hash' (or 'nix run nixpkgs#prefetch-npm-deps -- app/package-lock.json' and paste the result into the hash) and commit packages/pgpilot/default.nix."
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      echo "::error file=packages/pgpilot/default.nix,title=Stale npmDeps hash::${msg}"
+    else
+      echo "error: ${msg}" >&2
+    fi
+    exit 1
+
 # CVE scan (non-blocking in CI: known CVEs ignored).
 audit:
     cargo audit

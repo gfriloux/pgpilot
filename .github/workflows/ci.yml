@@ -14,13 +14,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
         with:
           extra-conf: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
       - name: Cache Nix store
-        uses: DeterminateSystems/magic-nix-cache-action@v14
+        uses: DeterminateSystems/magic-nix-cache-action@v15
 
       - name: Cache Cargo registry and build artifacts
         uses: actions/cache@v6
@@ -87,13 +87,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
         with:
           extra-conf: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
       - name: Cache Nix store
-        uses: DeterminateSystems/magic-nix-cache-action@v14
+        uses: DeterminateSystems/magic-nix-cache-action@v15
 
       # Node comes from the dev shell (flake), like cargo in the job above.
       # Playwright E2E is not run here.
@@ -102,6 +102,13 @@ jobs:
       # job runs a Tauri build: compare the two lock files here instead.
       - name: Tauri npm/Rust versions match
         run: nix develop --command node scripts/check-tauri-versions.mjs
+
+      # packages/pgpilot/default.nix pins the npm deps with a fixed-output hash
+      # and no job builds the Nix package: a package-lock.json change that
+      # leaves the hash stale would break `nix build` unnoticed. Builds only
+      # the npmDeps derivation, not the Tauri package.
+      - name: Nix npmDeps hash matches package-lock.json
+        run: nix develop --command just check-npm-deps-hash
 
       - name: npm ci
         run: nix develop --command npm ci
@@ -119,13 +126,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@v22
+        uses: DeterminateSystems/nix-installer-action@v23
         with:
           extra-conf: |
             access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
 
       - name: Cache Nix store
-        uses: DeterminateSystems/magic-nix-cache-action@v14
+        uses: DeterminateSystems/magic-nix-cache-action@v15
 
       - name: nix flake check
         run: nix flake check
