@@ -62,14 +62,15 @@ modules/home/pgpilot/  ← Nix home-manager module (pgpilot.pgpilot.enable)
 
 ## Commands
 
-### Library (src/)
+### Rust workspace (src/ + app/src-tauri/)
 ```bash
-cargo build                              # compile workspace (lib + Tauri backend)
-cargo clippy -- -D warnings             # lint
-cargo fmt -- --config tab_spaces=2      # format (2-space tabs)
+# Without --workspace / --all, cargo only sees the root package (the library).
+cargo build --workspace                  # compile lib + Tauri backend
+cargo clippy --workspace --all-targets -- -D warnings  # lint
+cargo fmt --all -- --config tab_spaces=2 # format (2-space tabs)
 cargo audit                             # CVE scan
-cargo test --package pgpilot --lib      # unit tests
-cargo test --package pgpilot -- --ignored  # + slow GPG integration tests
+cargo test --workspace                  # unit tests + fast tests of tests/
+cargo test --workspace -- --ignored     # + slow GPG integration tests
 ```
 
 ### Quality gate (src/ + app/)
@@ -106,7 +107,7 @@ Indentation is **2 spaces** (configured via `tab_spaces=2` in rustfmt).
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) — push/PR to `main`:
-  `cargo fmt` → `cargo clippy -D warnings` → `cargo build` → `cargo test --package pgpilot --lib` → `cargo test --package pgpilot -- --ignored` → `cargo audit` (non-blocking, known CVEs ignored via `--ignore`)
+  `cargo fmt --all` → `cargo clippy --workspace --all-targets -D warnings` → `cargo build --workspace` → `cargo test --workspace` → `cargo test --workspace -- --ignored` → `cargo audit` (non-blocking, known CVEs ignored via `--ignore`)
   A separate `frontend` job runs `scripts/check-tauri-versions.mjs` (Tauri npm packages and Rust crates on the same major/minor, read from the two lock files; also `just check-tauri-versions`) → `npm ci` → `npm run lint` → `npm run build` in `app/` (Node from the dev shell; no Playwright E2E, no Tauri build).
 
 - **Docs** (`.github/workflows/docs.yml`) — push to `main` touching `docs/**`:
@@ -124,9 +125,9 @@ git push --tags
 ## Testing
 
 ```bash
-# Rust library
-cargo test --package pgpilot            # fast unit tests
-cargo test --package pgpilot -- --ignored  # + slow GPG integration tests (~30 s)
+# Rust (library + Tauri backend; add --package pgpilot for the library alone)
+cargo test --workspace                  # fast unit tests
+cargo test --workspace -- --ignored     # + slow GPG integration tests (~30 s)
 cargo test --package pgpilot -- --nocapture  # with stdout logs
 
 # E2E (Playwright, no Tauri binary needed)

@@ -37,22 +37,27 @@ jobs:
       # All cargo commands run inside the dev shell so LIBCLANG_PATH and
       # LD_LIBRARY_PATH are set correctly for sequoia-openpgp and webkit2gtk.
 
+      # --all / --workspace: the root package alone leaves out the Tauri crate
+      # (app/src-tauri). A debug build of it needs neither app/dist nor npm:
+      # the frontend is only embedded by cargo-tauri build.
+
       - name: cargo fmt
-        run: nix develop --command cargo fmt -- --check --config tab_spaces=2
+        run: nix develop --command cargo fmt --all -- --check --config tab_spaces=2
 
       - name: cargo clippy
-        run: nix develop --command cargo clippy -- -D warnings
+        run: nix develop --command cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo build
-        run: nix develop --command cargo build
+        run: nix develop --command cargo build --workspace
 
-      - name: cargo test (unit)
-        run: nix develop --command cargo test --package pgpilot --lib --bins
+      # Same command as `just test`: unit tests plus the fast tests of tests/.
+      - name: cargo test (fast)
+        run: nix develop --command cargo test --workspace
         env:
           GNUPGHOME: /tmp/pgpilot-test-${{ github.run_id }}
 
-      - name: cargo test (integration)
-        run: nix develop --command cargo test --package pgpilot -- --ignored
+      - name: cargo test (slow, --ignored)
+        run: nix develop --command cargo test --workspace -- --ignored
         timeout-minutes: 10
         env:
           GNUPGHOME: /tmp/pgpilot-test-slow-${{ github.run_id }}
