@@ -210,7 +210,7 @@ Deploy: GitHub Actions → `actions/deploy-pages` (GitHub Pages → "GitHub Acti
 - Always use `gpg_command(homedir)` — never `Command::new("gpg")`
 - Call `validate_fp(fp)` as first line of any function taking a fingerprint
 - Use `safe_get(url)` for HTTP GET (HTTPS-only, 1 MiB cap, 3 redirects, timeouts)
-- `backup_key` uses `canonicalize()` + `0o600` permissions on secret key
+- `backup_key` uses `canonicalize()`; the secret key file is created with mode `0o600` at `open` (`create_owner_only`), never chmod-ed afterwards
 - `export_public_key` uses `OpenOptions::new().create_new(true)` (no silent overwrite)
 
 ### Tauri commands
