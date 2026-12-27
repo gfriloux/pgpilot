@@ -62,9 +62,6 @@ jobs:
         # rumqttc 0.25.1 directly — cannot fix without upstream rumqttc release.
         # 0382 also covers the 0.103 line: keep that one at >= 0.103.16.
         # RUSTSEC-2025-0134: rustls-pemfile unmaintained (also via rumqttc).
-        # RUSTSEC-2026-{0194,0195}: quick-xml DoS, reached only at build time
-        # (wayland-scanner protocol codegen + plist bundling) on trusted inputs,
-        # never on runtime attacker data — no runtime exposure.
         run: |
           nix develop --command cargo audit \
             --ignore RUSTSEC-2026-0098 \
@@ -72,9 +69,7 @@ jobs:
             --ignore RUSTSEC-2026-0104 \
             --ignore RUSTSEC-2026-0049 \
             --ignore RUSTSEC-2026-0382 \
-            --ignore RUSTSEC-2025-0134 \
-            --ignore RUSTSEC-2026-0194 \
-            --ignore RUSTSEC-2026-0195
+            --ignore RUSTSEC-2025-0134
         continue-on-error: true
 
   frontend:
