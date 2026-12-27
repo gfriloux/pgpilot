@@ -36,7 +36,7 @@ in
 
     npmDeps = pkgs.fetchNpmDeps {
       src = src + "/app";
-      hash = "sha256-tYSiTjySk7SosglzcALMpwT/llsDMnjXSod6LzerBlY=";
+      hash = "sha256-y3SqG+vJlGfXlTkuEzShBvgu1LtpNNmnJUUWkhj/xTE=";
     };
     npmRoot = "app";
 
