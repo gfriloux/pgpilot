@@ -311,12 +311,24 @@ fn export_secret_key(fingerprint: &str, path: &std::path::Path) -> Result<()> {
     ));
   }
 
-  std::fs::OpenOptions::new()
-    .write(true)
-    .create_new(true)
-    .open(path)
+  create_owner_only(path)
     .and_then(|mut f| std::io::Write::write_all(&mut f, &output.stdout))
     .context("failed to write key file")
+}
+
+/// Creates a new file for secret material, refusing to overwrite an existing one.
+///
+/// On Unix the mode is given to `open(2)` itself, so the file is never visible
+/// with wider permissions than `0600`, even before its content is written.
+fn create_owner_only(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+  let mut options = std::fs::OpenOptions::new();
+  options.write(true).create_new(true);
+  #[cfg(unix)]
+  {
+    use std::os::unix::fs::OpenOptionsExt;
+    options.mode(0o600);
+  }
+  options.open(path)
 }
 
 pub fn backup_key(
@@ -327,19 +339,8 @@ pub fn backup_key(
   validate_fp(fingerprint)?;
   let key_filename = format!("{key_id}_secret.asc");
   let secret_path = dir.join(&key_filename);
+  // Created 0600 from the start on Unix, see `create_owner_only`.
   export_secret_key(fingerprint, &secret_path)?;
-
-  // Restrict permissions on the exported secret key to owner-read/write only
-  #[cfg(unix)]
-  {
-    use std::os::unix::fs::PermissionsExt;
-    let meta =
-      std::fs::metadata(&secret_path).context("failed to read metadata for secret key file")?;
-    let mut perms = meta.permissions();
-    perms.set_mode(0o600);
-    std::fs::set_permissions(&secret_path, perms)
-      .context("failed to set permissions on secret key file")?;
-  }
 
   let homedir = gnupg_dir()?;
   let rev_src = format!(
@@ -1310,6 +1311,35 @@ pub fn decrypt_files(files: &[PathBuf]) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  // ── create_owner_only ────────────────────────────────────────────────────
+
+  #[cfg(unix)]
+  #[test]
+  fn create_owner_only_is_0600_before_any_write() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("secret.asc");
+
+    let file = create_owner_only(&path).unwrap();
+
+    // Checked while the file is still open and empty: the mode must come from
+    // open(2), not from a later chmod.
+    let mode = file.metadata().unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600, "secret file created with mode {mode:o}");
+  }
+
+  #[test]
+  fn create_owner_only_refuses_to_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("secret.asc");
+    std::fs::write(&path, b"existing").unwrap();
+
+    let err = create_owner_only(&path).unwrap_err();
+
+    assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+    assert_eq!(std::fs::read(&path).unwrap(), b"existing");
+  }
 
   // ── validate_fp ──────────────────────────────────────────────────────────
 
