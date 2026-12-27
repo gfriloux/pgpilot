@@ -103,6 +103,13 @@ jobs:
       - name: Tauri npm/Rust versions match
         run: nix develop --command node scripts/check-tauri-versions.mjs
 
+      # packages/pgpilot/default.nix pins the npm deps with a fixed-output hash
+      # and no job builds the Nix package: a package-lock.json change that
+      # leaves the hash stale would break `nix build` unnoticed. Builds only
+      # the npmDeps derivation, not the Tauri package.
+      - name: Nix npmDeps hash matches package-lock.json
+        run: nix develop --command just check-npm-deps-hash
+
       - name: npm ci
         run: nix develop --command npm ci
 

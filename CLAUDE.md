@@ -84,6 +84,7 @@ just test-all   # + slow GPG integration tests (--ignored, ~30 s)
 just e2e         # Playwright E2E (VITE_MOCK=true, no binary needed)
 just audit      # cargo audit (CVE scan, non-blocking in CI)
 just check-tauri-versions  # Tauri npm/Rust versions on the same major/minor
+just check-npm-deps-hash   # Nix npmDeps hash matches app/package-lock.json (fix: just update-nix-hash)
 ```
 
 ### Tauri app (app/)
@@ -108,7 +109,7 @@ Indentation is **2 spaces** (configured via `tab_spaces=2` in rustfmt).
 
 - **CI** (`.github/workflows/ci.yml`) — push/PR to `main`:
   `cargo fmt --all` → `cargo clippy --workspace --all-targets -D warnings` → `cargo build --workspace` → `cargo test --workspace` → `cargo test --workspace -- --ignored` → `cargo audit` (non-blocking, known CVEs ignored via `--ignore`)
-  A separate `frontend` job runs `scripts/check-tauri-versions.mjs` (Tauri npm packages and Rust crates on the same major/minor, read from the two lock files; also `just check-tauri-versions`) → `npm ci` → `npm run lint` → `npm run build` in `app/` (Node from the dev shell; no Playwright E2E, no Tauri build).
+  A separate `frontend` job runs `scripts/check-tauri-versions.mjs` (Tauri npm packages and Rust crates on the same major/minor, read from the two lock files; also `just check-tauri-versions`) → `just check-npm-deps-hash` (builds only the `npmDeps` derivation of `packages/pgpilot/default.nix`, with `--rebuild`, and fails when its hash no longer matches `app/package-lock.json`; fix with `just update-nix-hash`) → `npm ci` → `npm run lint` → `npm run build` in `app/` (Node from the dev shell; no Playwright E2E, no Tauri build).
 
 - **Docs** (`.github/workflows/docs.yml`) — push to `main` touching `docs/**`:
   `npm install && npm run build` → deploy to GitHub Pages via `actions/deploy-pages`
@@ -249,7 +250,9 @@ The Nix package pre-fetches npm deps offline. After any change to `app/package-l
 nix run nixpkgs#prefetch-npm-deps -- app/package-lock.json
 ```
 
-Then update `npmDepsHash` in `packages/pgpilot/default.nix`.
+Then update the `npmDeps` hash in `packages/pgpilot/default.nix` (`just update-nix-hash` does both).
+
+CI fails on a stale hash (`just check-npm-deps-hash`, `frontend` job). A plain `nix build` is not a reliable check: the old output of a fixed-output derivation stays valid in the store, so Nix does not fetch again; the recipe uses `--rebuild`.
 
 ## Known issues / backlog
 
