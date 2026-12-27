@@ -205,12 +205,18 @@ impl MqttHandle {
       // plus fiable que les certs système sur NixOS et autres distros non-standard.
       let mut root_store = rustls::RootCertStore::empty();
       root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-      let client_config =
-        ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-          .with_safe_default_protocol_versions()
-          .expect("ring supports default TLS versions")
-          .with_root_certificates(root_store)
-          .with_no_client_auth();
+      // rustls >= 0.23.48 déprécie le provider ring (« no support for
+      // post-quantum algorithms ») sans le retirer ni proposer d'équivalent
+      // ring. On garde ring : passer à aws-lc-rs est un changement de backend
+      // crypto, à décider à part. `allow` et non `expect` : la ligne doit
+      // aussi compiler sans avertissement avec rustls < 0.23.48.
+      #[allow(deprecated)]
+      let provider = rustls::crypto::ring::default_provider();
+      let client_config = ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .expect("ring supports default TLS versions")
+        .with_root_certificates(root_store)
+        .with_no_client_auth();
       options.set_transport(Transport::Tls(rumqttc::TlsConfiguration::Rustls(Arc::new(
         client_config,
       ))));
