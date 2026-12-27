@@ -12,7 +12,6 @@ import {
   Settings,
   type LucideProps,
 } from 'lucide-react';
-import { useConfigStore } from '../store/config';
 import { useUiStore } from '../store/ui';
 import { getVersion } from '../ipc/keys';
 import { useChatEvents } from '../hooks/useChatEvents';
@@ -59,7 +58,6 @@ const NAV_SECTIONS: NavSection[] = [
 ];
 
 export default function AppLayout() {
-  const theme = useConfigStore((s) => s.theme);
   const status = useUiStore((s) => s.status);
   const clearStatus = useUiStore((s) => s.clearStatus);
   const [version, setVersion] = useState<string>('...');

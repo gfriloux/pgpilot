@@ -77,6 +77,36 @@ jobs:
             --ignore RUSTSEC-2026-0195
         continue-on-error: true
 
+  frontend:
+    name: Frontend (npm ci, lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v22
+        with:
+          extra-conf: |
+            access-tokens = github.com=${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Nix store
+        uses: DeterminateSystems/magic-nix-cache-action@v14
+
+      # Node comes from the dev shell (flake), like cargo in the job above.
+      # Playwright E2E is not run here.
+
+      - name: npm ci
+        run: nix develop --command npm ci
+
+      - name: eslint
+        run: nix develop --command npm run lint
+
+      - name: tsc + vite build
+        run: nix develop --command npm run build
+
   nix-check:
     name: nix flake check (Nix formatting & lints)
     runs-on: ubuntu-latest
