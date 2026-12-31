@@ -201,22 +201,7 @@ impl MqttHandle {
     options.set_keep_alive(Duration::from_secs(u64::from(MQTT_KEEPALIVE_SECS)));
 
     if use_tls {
-      // Construire un ClientConfig rustls avec le bundle Mozilla (webpki-roots),
-      // plus fiable que les certs système sur NixOS et autres distros non-standard.
-      let mut root_store = rustls::RootCertStore::empty();
-      root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-      // rustls >= 0.23.48 déprécie le provider ring (« no support for
-      // post-quantum algorithms ») sans le retirer ni proposer d'équivalent
-      // ring. On garde ring : passer à aws-lc-rs est un changement de backend
-      // crypto, à décider à part. `allow` et non `expect` : la ligne doit
-      // aussi compiler sans avertissement avec rustls < 0.23.48.
-      #[allow(deprecated)]
-      let provider = rustls::crypto::ring::default_provider();
-      let client_config = ClientConfig::builder_with_provider(Arc::new(provider))
-        .with_safe_default_protocol_versions()
-        .expect("ring supports default TLS versions")
-        .with_root_certificates(root_store)
-        .with_no_client_auth();
+      let client_config = tls_client_config();
       options.set_transport(Transport::Tls(rumqttc::TlsConfiguration::Rustls(Arc::new(
         client_config,
       ))));
@@ -450,6 +435,28 @@ fn try_send(tx: &mpsc::Sender<MqttEvent>, event: MqttEvent) {
   let _ = tx.try_send(event);
 }
 
+/// Construit la configuration TLS du client MQTT.
+///
+/// Racines : bundle Mozilla (webpki-roots), plus fiable que les certs système
+/// sur NixOS et autres distros non-standard.
+///
+/// Backend crypto : aws-lc-rs, le provider par défaut de rustls. rustls
+/// 0.23.48 a déprécié le provider ring (« no support for post-quantum
+/// algorithms ») ; aws-lc-rs propose l'échange de clefs hybride
+/// `X25519MLKEM768` en premier, puis les groupes classiques pour les brokers
+/// qui ne le connaissent pas. Le provider est passé explicitement : la crate
+/// ne dépend pas d'un provider installé au niveau du processus.
+fn tls_client_config() -> ClientConfig {
+  let mut root_store = rustls::RootCertStore::empty();
+  root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+  let provider = rustls::crypto::aws_lc_rs::default_provider();
+  ClientConfig::builder_with_provider(Arc::new(provider))
+    .with_safe_default_protocol_versions()
+    .expect("aws-lc-rs supports default TLS versions")
+    .with_root_certificates(root_store)
+    .with_no_client_auth()
+}
+
 /// Parse une URL de relay MQTT et retourne `(host, port, use_tls)`.
 ///
 /// Accepte :
@@ -504,6 +511,25 @@ pub fn parse_relay_url(relay: &str) -> ChatResult<(String, u16, bool)> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn tls_client_config_uses_aws_lc_rs() {
+    use rustls::NamedGroup;
+
+    let config = tls_client_config();
+    let groups: Vec<NamedGroup> = config
+      .crypto_provider()
+      .kx_groups
+      .iter()
+      .map(|g| g.name())
+      .collect();
+    // Groupe hybride post-quantique : absent du provider ring, donc ce test
+    // échoue si le backend revient à ring.
+    assert_eq!(groups.first(), Some(&NamedGroup::X25519MLKEM768));
+    // Repli classique pour les brokers sans ML-KEM.
+    assert!(groups.contains(&NamedGroup::X25519));
+    assert!(groups.contains(&NamedGroup::secp256r1));
+  }
 
   #[test]
   fn parse_mqtts_url() {
