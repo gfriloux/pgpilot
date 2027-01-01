@@ -229,3 +229,7 @@ Planned / in progress:
 ## License
 
 Apache License, Version 2.0. See [LICENSE](LICENSE) for the full text.
+
+The app bundles four font families, each under the SIL Open Font License 1.1:
+Inter, JetBrains Mono, Bebas Neue and Russo One. The licence texts, the upstream
+sources and the versions are in [`app/public/fonts/`](app/public/fonts/README.md).
