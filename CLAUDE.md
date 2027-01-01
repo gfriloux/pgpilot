@@ -197,6 +197,8 @@ Chat state managed as `ChatState(tokio::Mutex<Option<ChatSession>>)` in Tauri st
 
 **USSR theme assets**: propaganda banners as PNG files in `public/banners/`. Banners clip to card border-radius via `overflow: hidden` on cards + banner outside padded content wrapper.
 
+**Fonts**: Inter, JetBrains Mono, Bebas Neue and Russo One are bundled as `.woff2` in `public/fonts/` (sources, versions and OFL texts in `public/fonts/README.md`) and declared with `@font-face` at the top of `styles/theme.css`. No font or other asset is loaded from a remote origin; the CSP in `tauri.conf.json` allows none, and `app/src-tauri/tests/no_remote_assets.rs` checks it.
+
 **Real-time chat**: `AppHandle::emit()` on Rust side → `listen()` in `useChatEvents` hook. Hook called once in `AppLayout` for app lifetime. StrictMode double-registration fixed by storing `Promise<unlisten>[]` in cleanup.
 
 ### Documentation (`docs/`)
